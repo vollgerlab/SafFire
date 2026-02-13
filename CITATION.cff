@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use SafFire, please cite it using the metadata from this file."
+type: software
+title: "SafFire"
+abstract: "Interactive browser-based miropeats-style genome comparison visualization"
+authors:
+  - family-names: "Vollger"
+    given-names: "Mitchell R."
+    orcid: "https://orcid.org/0000-0002-8651-1615"
+repository-code: "https://github.com/vollgerlab/SafFire"
+url: "https://vollgerlab.com/SafFire/"
+license: MIT
+keywords:
+  - genome visualization
+  - miropeats
+  - comparative genomics
+  - alignment
+  - PAF
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.5765964"
+    description: "Zenodo archive"
