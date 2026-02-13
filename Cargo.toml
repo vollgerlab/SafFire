@@ -1,10 +1,10 @@
 [package]
 authors = ["Mitchell R. Vollger <mrvollger@gmail.com>"]
-description = "A sample project with wasm-pack"
+description = "Interactive miropeats-style genome comparison visualization"
 edition = "2021"
 license = "MIT/Apache-2.0"
 name = "saffire"
-repository = "https://github.com/mrvollger/SafFire"
+repository = "https://github.com/vollgerlab/SafFire"
 version = "0.1.0"
 
 [lib]

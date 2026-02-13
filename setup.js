@@ -1,5 +1,5 @@
 /// This is setup code for SafFire that only runs once, and sets up some of the global variables.
-/// I have not idea how to javascript...
+const DEBUG = false;
 set_default_hash();
 get_url_elm("ref");
 
@@ -85,23 +85,31 @@ d3.csv("datasets/metadata.csv").then(function (data) {
         T_GENOMES.add(d.ref);
         if (!(d.dataset in DATASETS)) {
             DATASETS[d.dataset] = { ref: new Set(), query: new Set() };
-            console.log("ADDED DATASET: " + DATASETS[d.dataset]);
-            console.log(DATASETS)
+            if (DEBUG) console.log("ADDED DATASET: " + DATASETS[d.dataset]);
+            if (DEBUG) console.log(DATASETS)
         }
         DATASET_NAMES.add(d.dataset);
         DATASETS[d.dataset].ref.add(d.ref);
         DATASETS[d.dataset].query.add(d.query);
     });
 }).then(function () {
-    console.log("DATASETS: " + DATASETS);
-    var tbl_file = ALIGNMENTS[CUR_DATASET + REF + QUERY]
-    d3.tsv(tbl_file)
-        .then(function (d) {   // Handle the resolved Promise
-            return create_table(d);
-        });
-    dataset_selector();
+    if (DEBUG) console.log("DATASETS: " + DATASETS);
+    var tbl_file = ALIGNMENTS[CUR_DATASET + REF + QUERY];
+    if (tbl_file) {
+        d3.tsv(tbl_file)
+            .then(function (d) {   // Handle the resolved Promise
+                return create_table(d);
+            });
+    }
+    if (DATASETS[CUR_DATASET]) {
+        dataset_selector();
+    }
 }).then(function () {
-    read_in_bed9_defaults();
+    // Only load default BED annotations when using a pre-loaded dataset
+    // (url-loaded data won't have matching BED files on the server)
+    if (DATASETS[CUR_DATASET]) {
+        read_in_bed9_defaults();
+    }
 }).then(function () {
     change_contigs();
 });

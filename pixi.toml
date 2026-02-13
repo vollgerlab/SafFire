@@ -1,0 +1,19 @@
+[workspace]
+name = "saffire"
+version = "0.3.0"
+description = "Interactive miropeats-style genome comparison visualization"
+channels = ["conda-forge", "bioconda"]
+platforms = ["osx-arm64", "osx-64", "linux-64"]
+
+[dependencies]
+python = ">=3.10"
+pandas = ">=1.5"
+pybedtools = ">=0.9"
+rustybam = ">=0.1.34"
+minimap2 = ">=2.26"
+samtools = ">=1.17"
+
+[tasks]
+local = { cmd = "python -m http.server 8080 & sleep 1 && open http://localhost:8080 && wait", description = "Launch a local browser window for testing SafFire" }
+serve = { cmd = "python -m http.server 8080", description = "Start a local HTTP server on port 8080" }
+simplify-bed = { cmd = "python scripts/simplify_bed.py", description = "Run the BED simplification script" }

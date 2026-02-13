@@ -30,25 +30,41 @@
       display: none;
     }
     .header {
-      /*position: sticky;*/
       top: 0;
       margin: 0;
-      height: 80px;
+      min-height: 60px;
       z-index: 9999;
       width: 100%;
-      vertical-align: middle;
       border: 1.5px solid rgba(2, 145, 170, 0.473);
       border-radius: 0px;
       background-color: rgba(194, 220, 243, 0.884);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      padding: 6px 10px;
+      box-sizing: border-box;
     }
     .custom-file-upload {
-      margin: auto;
-      width: 12%;
-      vertical-align: middle;
       font: 12px sans-serif;
       text-align: center;
       cursor: pointer;
+      flex: 0 1 auto;
+      min-width: 80px;
+    }
+    .file-upload-btn {
       display: inline-block;
+      padding: 6px 14px;
+      border: 2px solid rgba(2, 145, 170, 0.7);
+      border-radius: 5px;
+      background-color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      font: bold 12px sans-serif;
+      transition: background-color 0.15s;
+    }
+    .file-upload-btn:hover {
+      background-color: rgba(2, 145, 170, 0.15);
     }
     .svg-container {
       margin: auto;
@@ -72,16 +88,7 @@
       pointer-events: none;
     }
     div.coordinates {
-      vertical-align: top;
-      margin: auto;
-      position: absolute;
-      width: 100%;
-      top: 90px;
-      text-align: center;
-      height: 60px;
-      padding: 0px;
-      font: 16px sans-serif;
-      z-index: -1;
+      display: none;
     }
     body {
       margin: 0%;
@@ -113,7 +120,7 @@
     <div id="header" class="header">
       <!-- Initialize a select button -->
       <label class="custom-file-upload">
-        <a href="https://github.com/mrvollger/SafFire">
+        <a href="https://github.com/vollgerlab/SafFire">
             <img
             src="SafFire_logo.svg"
             alt="triangle with all three sides equal"
@@ -143,23 +150,22 @@
         <select id="targetButton"></select>
         <select id="queryButton"></select>
       </label>
-      <!-- Initialize a select button -->
+      <!-- Upload alignment data -->
       <label class="custom-file-upload">
-        Load alignment data
-        <br />
-        <a href="https://github.com/mrvollger/SafFire#how-to-prepare-your-genome-alignment-for-saffire">(How to make your own input)</a>
+        <span class="file-upload-btn">Upload alignment data</span>
         <input type="file" id="uploader" />
+        <br />
+        <a href="https://github.com/vollgerlab/SafFire#how-to-prepare-your-genome-alignment-for-saffire" style="font-size:10px">(How to prepare input)</a>
       </label>
-      <!-- Initialize a select button -->
+      <!-- Upload BED9 annotation files -->
       <div class="custom-file-upload">
         <label>
-          Load bed9 data for the target
+          <span class="file-upload-btn" style="font-weight:normal; padding: 3px 8px;">Upload target BED9</span>
           <input type="file" id="uploaderbed" />
         </label>
-        <br />
-        <br />
+        <br style="margin-bottom:4px" />
         <label>
-          Load bed9 data for the query
+          <span class="file-upload-btn" style="font-weight:normal; padding: 3px 8px;">Upload query BED9</span>
           <input type="file" id="uploaderquerybed" />
         </label>
       </div>
@@ -197,23 +203,104 @@
       </label>
     </div>
 
-    
-    <!-- RUST CODE LOADER -->
-    <script src="./pkg/saffire.js"></script>
-    <!-- END RUST CODE LOADER -->
-    
+    <div style="margin: 10px 20px; font: 14px sans-serif; display: flex; flex-wrap: wrap; gap: 10px 30px;">
+      <details id="help-panel" style="flex: 1 1 350px; max-width: 800px;">
+        <summary style="cursor: pointer; font-weight: bold;">How to use SafFire</summary>
+        <div style="padding: 10px;">
+          <p><strong>1. Prepare your data:</strong> Process PAF alignments through rustybam:</p>
+          <pre style="background: #f5f5f5; padding: 8px; overflow-x: auto; font-size: 12px;">minimap2 --eqx -c ref.fa query.fa \
+  | rb trim-paf | rb break-paf -m 5000 \
+  | rb orient | rb filter --paired-len 100000 \
+  | rb stats --paf > input.bed</pre>
+          <p><strong>2. Upload:</strong> Click "Upload alignment data" to upload your processed file.</p>
+          <p><strong>3. Navigate:</strong> Use the dropdown menus to select target/query contigs. Scroll to zoom, drag to pan.</p>
+          <p><strong>4. Annotate:</strong> Upload BED9 files for target or query to overlay annotations.</p>
+          <p><strong>5. Export:</strong> Click "Save SVG" to download a publication-quality figure.</p>
+          <p>See <a href="https://github.com/vollgerlab/SafFire">GitHub</a> for more details and <a href="https://github.com/vollgerlab/rustybam">rustybam</a> for the data processing toolkit.</p>
+        </div>
+      </details>
+
+      <details id="url-api-panel" style="flex: 1 1 350px; max-width: 800px;">
+        <summary style="cursor: pointer; font-weight: bold;">URL API</summary>
+        <div style="padding: 10px;">
+          <p>Control SafFire via URL hash parameters. All parameters go after <code>#</code> as <code>key=value</code> pairs joined by <code>&amp;</code>.</p>
+          <table style="border-collapse: collapse; font-size: 13px; width: 100%;">
+            <thead>
+              <tr style="border-bottom: 2px solid #ccc; text-align: left;">
+                <th style="padding: 4px 8px;">Parameter</th>
+                <th style="padding: 4px 8px;">Description</th>
+                <th style="padding: 4px 8px;">Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>dataset</code></td>
+                <td style="padding: 4px 8px;">Select a pre-loaded dataset</td>
+                <td style="padding: 4px 8px;"><code>dataset=default</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>ref</code></td>
+                <td style="padding: 4px 8px;">Target (reference) genome name</td>
+                <td style="padding: 4px 8px;"><code>ref=CHM13_v1.1</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>query</code></td>
+                <td style="padding: 4px 8px;">Query genome name</td>
+                <td style="padding: 4px 8px;"><code>query=GRCh38</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>url</code></td>
+                <td style="padding: 4px 8px;">Load alignment data from a remote URL</td>
+                <td style="padding: 4px 8px;"><code>url=https://...</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>pos</code></td>
+                <td style="padding: 4px 8px;">Navigate &amp; zoom to a genomic region</td>
+                <td style="padding: 4px 8px;"><code>pos=chr1:1-50000000</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>max_bed_items</code></td>
+                <td style="padding: 4px 8px;">Max BED annotations to render (default 500)</td>
+                <td style="padding: 4px 8px;"><code>max_bed_items=1000</code></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 4px 8px;"><code>save</code></td>
+                <td style="padding: 4px 8px;">Auto-download SVG after zooming to <code>pos</code></td>
+                <td style="padding: 4px 8px;"><code>save=true</code></td>
+              </tr>
+              <tr>
+                <td style="padding: 4px 8px;"><code>view</code></td>
+                <td style="padding: 4px 8px;">Open SVG in browser after zooming to <code>pos</code></td>
+                <td style="padding: 4px 8px;"><code>view=true</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="margin-top: 10px;"><strong>Examples:</strong></p>
+          <pre style="background: #f5f5f5; padding: 8px; overflow-x: auto; font-size: 11px; word-break: break-all; line-height: 1.6;"><em># Link to a specific region</em>
+#dataset=default&amp;ref=CHM13_v1.1&amp;query=GRCh38&amp;pos=chr8:1-50000000
+
+<em># Load remote data (any CORS-enabled URL)</em>
+#url=https://raw.githubusercontent.com/vollgerlab/SafFire/main/datasets/alignment-tables/GRCh38_to_CHM13_v1.1.tbl
+
+<em># Auto-download SVG of a region</em>
+#dataset=default&amp;ref=CHM13_v1.1&amp;query=GRCh38&amp;pos=chr1:120000000-150000000&amp;save=true</pre>
+          <p style="font-size: 12px; color: #666;">Tip: the <code>url</code> param works standalone — no need to set <code>dataset</code>/<code>ref</code>/<code>query</code>. The data must be a TSV from <code>rb stats --paf</code>.</p>
+        </div>
+      </details>
+    </div>
+
     <!-- Create a div where the graph will take place -->
     <script type="text/javascript" src="setup.js"></script>
     <script type="text/javascript" src="SafFire.js"></script>
     <div id="chart">
       <script>
-        upload_button("uploader");
+        try { upload_button("uploader"); } catch(e) { console.error("Failed to initialize upload button:", e); }
       </script>
       <script>
-        uploadbed("uploaderbed");
+        try { uploadbed("uploaderbed"); } catch(e) { console.error("Failed to initialize target bed upload:", e); }
       </script>
       <script>
-        uploadbed("uploaderquerybed");
+        try { uploadbed("uploaderquerybed"); } catch(e) { console.error("Failed to initialize query bed upload:", e); }
       </script>
     </div>
 

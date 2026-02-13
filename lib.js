@@ -12,7 +12,7 @@ function get_url_elm(tag) {
         window.location.hash.substr(1) // skip the first char (#)
     );
     var val = parsedHash.get(tag);
-    console.log(`url ${tag}: ${val}`);
+    if (DEBUG) console.log(`url ${tag}: ${val}`);
     return val;
 }
 
@@ -40,6 +40,12 @@ function set_default_hash() {
         REF = parsedHash.get("ref");
         QUERY = parsedHash.get("query");
         CUR_DATASET = parsedHash.get("dataset");
+        // If loading via url param without dataset/ref/query, use USER defaults
+        if (parsedHash.get("url") != null && CUR_DATASET == null) {
+            CUR_DATASET = "USER";
+            REF = "USER_REF";
+            QUERY = "USER_QUERY";
+        }
     }
 }
 
@@ -103,7 +109,7 @@ function order_q_names_by_start_point(aln_data) {
 function update_container() {
     // set up the view box
     height += 50;
-    console.log(`added height: ${added_height}`);
+    if (DEBUG) console.log(`added height: ${added_height}`);
     container = d3.select("#" + chart_name)
         .append("svg")
         .attr("width", "100%")
@@ -177,7 +183,7 @@ function get_contig_names_and_lengths(data) {
             dict[nm] = d.c1_len;
         };
     });
-    console.log("contig names and lengths", dict);
+    if (DEBUG) console.log("contig names and lengths", dict);
     return dict
 }
 
@@ -216,7 +222,7 @@ function create_table(data) {
 
 function add_to_bed_contig_name(data, addition) {
     var dict_lengths = get_contig_names_and_lengths(l_aln_data);
-    console.log("dict_lengths", dict_lengths);
+    if (DEBUG) console.log("dict_lengths", dict_lengths);
     tmp = data.map(d => {
         var st = d.st;
         var en = d.en;
@@ -258,7 +264,7 @@ function split_bed_blocks(s) {
 
 // read in bed_9 data
 function create_bed9(data, bed_file, is_query) {
-    console.log(`creating bed data from (${is_query})` + bed_file);
+    if (DEBUG) console.log(`creating bed data from (${is_query})` + bed_file);
 
     tmp_bed9_data = data.map(function (d) {
         var temp_name = d["#ct"];
@@ -291,7 +297,7 @@ function create_bed9(data, bed_file, is_query) {
         plus = add_to_bed_contig_name(tmp_bed9_data, "+");
         tmp_bed9_data = tmp_bed9_data.concat(minus, plus);
     }
-    console.log("FIRST LINE OF NEW BED DATA", tmp_bed9_data[0]);
+    if (DEBUG) console.log("FIRST LINE OF NEW BED DATA", tmp_bed9_data[0]);
     // this sorts the data by size so we can show
     // the largest blocks first
     tmp_bed9_data.sort((b, a) => (a.en - a.st) - (b.en - b.st));
@@ -307,7 +313,7 @@ function create_bed9(data, bed_file, is_query) {
         keys.push(other_keys[i]);
     }
     // make the bed yscales
-    console.log(`KEYS FOR BED FILES ${is_query}`, keys);
+    if (DEBUG) console.log(`KEYS FOR BED FILES ${is_query}`, keys);
     if (is_query) {
         bed_yscale_mod_query = d3.scaleBand()
             .domain(keys)
@@ -353,7 +359,7 @@ function read_in_bed9_defaults() {
     }
     for (const key in bed_files) {
         for (const bed_file of bed_files[key]) {
-            console.log(`loading bed file for ${key} ${key == "query"} ${key}: ` + bed_file);
+            if (DEBUG) console.log(`loading bed file for ${key} ${key == "query"} ${key}: ` + bed_file);
             d3.tsv(bed_file)
                 .then(function (d) {   // Handle the resolved Promise
                     return create_bed9(d, bed_file, key == "query");
@@ -393,31 +399,31 @@ function upload_button(el) {
         var data = d3.tsvParse(reader.result, function (d) {
             return d;
         });
-        console.log("upload button parse");
+        if (DEBUG) console.log("upload button parse");
         create_table(data);
     }
 };
 
 // handle upload bed
 function uploadbed(el) {
-    console.log("UPLOADING BED FILE: " + el);
+    if (DEBUG) console.log("UPLOADING BED FILE: " + el);
     var beduploader = document.getElementById(el);
     var bed_reader = new FileReader();
     beduploader.addEventListener("change", loadBedFile, false);
 
     function loadBedFile() {
         var bedfile = document.querySelector('#' + el).files[0];
-        console.log(`IN LOAD BED FILE: ${bedfile} ${"uploaderquerybed" == el}`);
+        if (DEBUG) console.log(`IN LOAD BED FILE: ${bedfile} ${"uploaderquerybed" == el}`);
         bed_reader.addEventListener("load", parseBedFile, false);
-        console.log("in loadBedFile: before reading bedfile text");
+        if (DEBUG) console.log("in loadBedFile: before reading bedfile text");
         if (bedfile) {
-            console.log("in loadBedFile: reading bedfile text");
+            if (DEBUG) console.log("in loadBedFile: reading bedfile text");
             bed_reader.readAsText(bedfile);
         }
     }
 
     function parseBedFile() {
-        console.log("in upload_bed parser");
+        if (DEBUG) console.log("in upload_bed parser");
         var bed = "#ct\tst\ten\tname\tscore\tstrand\ttst\tten\tcolor\n" + bed_reader.result;
         //var bed = bed_reader.result;
         var data = d3.tsvParse(bed, function (d) {
@@ -428,9 +434,9 @@ function uploadbed(el) {
             data = d3.tsvParseRows(text);
         });*/
 
-        console.log("upload bed parse");
-        console.log(data[0]);
-        console.log(data[0]);
+        if (DEBUG) console.log("upload bed parse");
+        if (DEBUG) console.log(data[0]);
+        if (DEBUG) console.log(data[0]);
         create_bed9(data, `${BED_COUNT}`, "uploaderquerybed" == el);
         BED_COUNT = BED_COUNT + 1;
     }
@@ -439,34 +445,44 @@ function uploadbed(el) {
 
 
 
+// Track the last loaded URL to prevent infinite reload loops
+// (create_table → change_contigs → parse_url_change → create_table → ...)
+var _loaded_url = null;
+
 // check for url updates
 function parse_url_change() {
     const parsedHash = new URLSearchParams(
         window.location.hash.substr(1) // skip the first char (#)
     );
     var url = parsedHash.get("url");
-    console.log(`url: ${url}`);
-    if (url != null) {
+    if (DEBUG) console.log(`url: ${url}`);
+    if (url != null && url !== _loaded_url) {
+        _loaded_url = url;
         d3.tsv(url)
             .then(function (d) {   // Handle the resolved Promise
                 return create_table(d);
             }
             );
     }
-    // check if ref or query updated
-    var ref = parsedHash.get("ref");
-    var query = parsedHash.get("query");
-    var dataset = parsedHash.get("dataset");
-    if (ref != REF || query != QUERY || dataset != CUR_DATASET) {
-        REF = ref;
-        QUERY = query;
-        CUR_DATASET = dataset;
-        var tbl_file = ALIGNMENTS[CUR_DATASET + REF + QUERY]
-        d3.tsv(tbl_file)
-            .then(function (d) {   // Handle the resolved Promise
-                return create_table(d);
-            });
-        read_in_bed9_defaults();
+    // check if ref or query updated (skip when url param is driving the load)
+    if (url == null) {
+        var ref = parsedHash.get("ref");
+        var query = parsedHash.get("query");
+        var dataset = parsedHash.get("dataset");
+        if (ref != null && query != null && dataset != null
+            && (ref != REF || query != QUERY || dataset != CUR_DATASET)) {
+            REF = ref;
+            QUERY = query;
+            CUR_DATASET = dataset;
+            var tbl_file = ALIGNMENTS[CUR_DATASET + REF + QUERY]
+            if (tbl_file) {
+                d3.tsv(tbl_file)
+                    .then(function (d) {   // Handle the resolved Promise
+                        return create_table(d);
+                    });
+            }
+            read_in_bed9_defaults();
+        }
     }
 
     //
@@ -480,7 +496,7 @@ function parse_url_change() {
     if (parsedHash.get("pos") != null) {
         var x0 = 1e6; var x1 = x0 + 2e7;
         [chrm, pos] = parsedHash.get("pos").split(":");
-        console.log(`chr: ${chrm}    pos: ${pos} maxlen: ${max_len}`);
+        if (DEBUG) console.log(`chr: ${chrm}    pos: ${pos} maxlen: ${max_len}`);
         if (chrm != t_name) {
             let element = document.getElementById('targetButton');
             element.value = chrm;
@@ -492,7 +508,7 @@ function parse_url_change() {
         if (pos !== undefined && pos.split("-").length > 1) {
             [st, x1] = pos.split("-");
             var x0 = st - 1;
-            console.log(`x0: ${x0}    x1: ${x1} maxlen: ${max_len}`);
+            if (DEBUG) console.log(`x0: ${x0}    x1: ${x1} maxlen: ${max_len}`);
             container.call(zoom).transition()
                 .duration(6000)
                 .call(
@@ -521,7 +537,7 @@ function parse_url_change() {
 function reload() {
     var user = document.getElementById("UCSCuser").value;
     var UCSCsession = document.getElementById("UCSCsession").value;
-    console.log(user + " " + UCSCsession);
+    if (DEBUG) console.log(user + " " + UCSCsession);
     var start = "https://genome.ucsc.edu/cgi-bin/hgRenderTracks?"
     var session = "hgS_doOtherUser=submit&hgS_otherUserName=" + user + "&hgS_otherUserSessionName=" + UCSCsession + "&"
     var b_st = Math.round(xz.domain()[0]);
@@ -531,7 +547,7 @@ function reload() {
     //var b_width = "pix=" + (document.body.clientWidth - margin.left -margin.right);
     var b_width = "pix=" + (document.getElementById(chart_name).clientWidth - margin.left + 15);
     var url = start + session + position + b_width;
-    console.log(url);
+    if (DEBUG) console.log(url);
     document.getElementById("browser-img").src = url;
 }
 
@@ -581,7 +597,7 @@ function new_target_selector(new_data) {
     //var myArray = ['1_Document', '11_Document', '2_Document'];
     //console.log(t_names);
 
-    console.log("new target names:" + t_names);
+    if (DEBUG) console.log("new target names:" + t_names);
     targetButton
         .selectAll('myOptions')
         .data(t_names)
@@ -624,7 +640,7 @@ function view_svg() {
     var st = Math.round(xz.domain()[0]);
     var en = Math.round(xz.domain()[1]);
     var svgEl = d3.selectAll("svg").node();//#"+chart_name);
-    console.log(svgEl);
+    if (DEBUG) console.log(svgEl);
     svgEl.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     var svgData = svgEl.outerHTML;
     var preface = '<?xml version="1.0" standalone="no"?>\r\n';
@@ -638,7 +654,7 @@ function save_svg() {
     var en = Math.round(xz.domain()[1]);
 
     var svgEl = d3.selectAll("svg").node();//#"+chart_name);
-    console.log(svgEl);
+    if (DEBUG) console.log(svgEl);
     svgEl.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     var svgData = svgEl.outerHTML;
     var preface = '<?xml version="1.0" standalone="no"?>\r\n';
@@ -659,16 +675,16 @@ function save_svg() {
 
 // genome selectors
 function genome_selector() {
-    console.log("DATASETS: " + DATASETS);
-    console.log("CUR_DATASET: " + CUR_DATASET);
+    if (DEBUG) console.log("DATASETS: " + DATASETS);
+    if (DEBUG) console.log("CUR_DATASET: " + CUR_DATASET);
     // log the genomes 
     var t_genomes = T_GENOMES;
     var t_genomes = Array.from(DATASETS[CUR_DATASET]["ref"]);
     var q_genomes = Q_GENOMES;
     var q_genomes = Array.from(DATASETS[CUR_DATASET].query);
 
-    console.log("TARGET GENOMES: ")
-    console.log(t_genomes);
+    if (DEBUG) console.log("TARGET GENOMES: ")
+    if (DEBUG) console.log(t_genomes);
     d3.selectAll("#targetGenome").selectAll("option").remove();
     targetGenome
         .selectAll('#targetGenome')
@@ -678,8 +694,8 @@ function genome_selector() {
         .text(function (d) { return d; }) // text showed in the menu
         .attr("value", function (d) { return d; });
 
-    console.log("QUERY GENOMES: ");
-    console.log(q_genomes);
+    if (DEBUG) console.log("QUERY GENOMES: ");
+    if (DEBUG) console.log(q_genomes);
     d3.selectAll("#queryGenome").selectAll("option").remove();
     queryGenome
         .selectAll('#queryGenome')
@@ -740,7 +756,7 @@ function update_genomes() {
 
     // update the  hash
     window.location.hash = `#dataset=${dataset}&ref=${target}&query=${query}`;
-    console.log("genome selection:" + target + " " + query);
+    if (DEBUG) console.log("genome selection:" + target + " " + query);
 
     change_contigs();
 }
@@ -808,8 +824,8 @@ function change_contigs() {
     var sel = document.getElementById('queryButton');
     q_name = sel.options[sel.selectedIndex].value
 
-    console.log("selected option query:" + q_name);
-    console.log("selected option target:" + t_name);
+    if (DEBUG) console.log("selected option query:" + q_name);
+    if (DEBUG) console.log("selected option target:" + t_name);
 
     d3.selectAll("svg").remove();
     d3.selectAll('.coordinates').remove();

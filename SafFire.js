@@ -17,7 +17,7 @@ function miropeats_d3(data) {
 
     // q_names for this contig
     q_names = order_q_names_by_start_point(aln_data);
-    console.log("q_names: " + q_names);
+    if (DEBUG) console.log("q_names: " + q_names);
 
     // filter current bed 9 data for the selection
     // var cur_bed9_data = bed9_data;
@@ -60,7 +60,7 @@ function miropeats_d3(data) {
     other_y_poses = [];//Array(q_names.length).fill(margin.top).map(function (d, i) {d + i});
     other_y_poses.push(0.8 * height - margin.bottom);
     var dist_between_q_lines = Math.min(space_for_bed, 80 / q_names.length);
-    console.log("dist_between_q_lines: " + dist_between_q_lines);
+    if (DEBUG) console.log("dist_between_q_lines: " + dist_between_q_lines);
     if (q_name == "All") {
         for (var i = q_names.length - 1; i >= 0; i--) {
             other_y_poses.push(margin.top + i * dist_between_q_lines);
@@ -68,13 +68,13 @@ function miropeats_d3(data) {
     } else {
         other_y_poses.push(margin.top + 20);
     }
-    console.log("other_y_poses: " + other_y_poses);
+    if (DEBUG) console.log("other_y_poses: " + other_y_poses);
     // yscale
     var yscale_d = d3.scaleOrdinal()
         .domain([t_name].concat(q_names))
         .range(other_y_poses)
-    console.log(yscale_d.domain());
-    console.log(yscale_d.range());
+    if (DEBUG) console.log(yscale_d.domain());
+    if (DEBUG) console.log(yscale_d.range());
 
     // perid scale
     var yscale_c = d3.scaleLinear()
@@ -332,45 +332,37 @@ function miropeats_d3(data) {
     };
 
 
-    // add in the data 
+    // add in the data
     function draw_data(xz) {
         var st = Math.max(0, Math.round(xz.domain()[0]));
         var en = Math.min(aln_data[0].c1_len, Math.round(xz.domain()[1]));
         var coords = `${t_name}:${d3.format(",")(st + 1)}-${d3.format(",")(en)}`;
         //set_url_hash_elm("pos", `${t_name}:${st}-${en}`, false);
         d3.selectAll('.coordinates').remove();
-        // define the coordinate box
-        var coordinates = d3.select("body").append("div")
-            .attr("class", "coordinates")
-        coordinates.text(coords)
-            .html(`<b> ${coords} </b>`)
+
+        // Add coordinates as SVG text above the %ID graph (included in SVG export)
+        var coords_y = height - space_for_bed + 10 - margin.bottom + label_margin - 8;
+        container.append("text")
+            .attr("class", "svg-coordinates")
+            .attr("x", width / 2)
+            .attr("y", coords_y)
+            .attr("text-anchor", "middle")
+            .style("font", "bold 14px sans-serif")
+            .style("fill", "#333")
+            .style("cursor", "pointer")
+            .text(coords)
             .on("click", function () {
-                coordinates.select();
                 navigator.clipboard.writeText(`${t_name}:${st + 1}-${en}`).then(function () {
-                    console.log('Async: Copying to clipboard was successful!');
+                    if (DEBUG) console.log('Async: Copying to clipboard was successful!');
                 }, function (err) {
                     console.error('Async: Could not copy text: ', err);
                 });
-            })
+            });
+
         /*
-        // this just messes things up so I am hiding it
+        // old mousemove tooltip code
         .on('mousemove', function (event) {
             // add the tooltip
-            div.transition()
-                .duration(100)
-                .style("opacity", .8);
-            div.html(
-                "<b>Click to copy coordinates</b>"
-            )
-                .style("left", event.pageX - 100 + "px")
-                .style("top", event.pageY + "px")
-                .style("border-width", "0px");
-        })
-        .on('mouseout', function () {
-            d3.select(this).transition()
-                .duration(1)
-                .attr('opacity', 1);
-            // remove tooltip
             div.transition()
                 .duration(0)
                 .style("opacity", 0);
@@ -477,7 +469,7 @@ function miropeats_d3(data) {
     }
 
     d3.select('#invert').on('click', function () {
-        console.log("invert button!!!");
+        if (DEBUG) console.log("invert button!!!");
         // TODO: also invert the bed files
         aln_data = aln_data.map(function (d) {
             var s = "+";
@@ -506,25 +498,4 @@ function miropeats_d3(data) {
 }
 
 
-/// This code allows rust to bind before drawing the data
-const { my_greet, mmstats, simple } = wasm_bindgen;
-async function run() {
-    await wasm_bindgen('./pkg/saffire_bg.wasm');
-    await read_in_bed9_defaults();
-    await change_contigs();
-    //my_greet("hello from rust");
-    console.log(
-        "REAL RUST CODE " +
-        simple([
-            { x: 10, y: 2, z: "asdf" },
-            { x: 10, y: 2, z: "asdf" }
-        ])
-    );
-    // overflows if more than ~1345 elements. 
-    console.log(
-        "REAL RUST CODE " +
-        await mmstats(l_aln_data.slice(0, 100))
-    );
-}
-//run();
 change_contigs();
