@@ -4,7 +4,7 @@
 
 **SafFire** is an interactive, browser-based visualization tool for genome-to-genome comparisons using miropeats-style ribbon plots. It renders synteny, inversions, and structural rearrangements as colored ribbons between target and query sequences, with support for BED9 annotation overlays and UCSC Genome Browser integration.
 
-**Live demo:** [https://vollgerlab.com/SafFire/](https://vollgerlab.com/SafFire/)
+**Webpage:** [https://vollgerlab.com/SafFire/](https://vollgerlab.com/SafFire/)
 
 ![SafFire screenshot](SafFire_logo.svg)
 
