@@ -271,6 +271,43 @@ function miropeats_d3(data) {
         bed_path(path2, d, div)
     }
 
+    // friendly assembly name (handle the USER_* placeholders from uploads)
+    function assembly_label(name, fallback) {
+        if (!name || name === "USER_REF" || name === "USER_QUERY" || name === "null") {
+            return fallback;
+        }
+        return name;
+    }
+
+    // label which assembly is on top (query) and which is on bottom (target)
+    function draw_assembly_labels() {
+        d3.selectAll('.assembly-label').remove();
+
+        var x_axis_y = height * 0.8 + 10 + space_for_bed - margin.bottom;
+
+        // query assembly sits on the top track
+        container.append("text")
+            .attr("class", "assembly-label")
+            .attr("x", margin.left)
+            .attr("y", margin.top - 18)
+            .attr("text-anchor", "start")
+            .style("font", "bold 13px sans-serif")
+            .style("fill", forward_color)
+            .text(assembly_label(QUERY, "Query") + "  (query)");
+
+        // target / reference assembly sits on the bottom track.
+        // Place it on the same row as the (centered) coordinate readout so it
+        // clears the x-axis tick numbers above it and the %ID graph below.
+        container.append("text")
+            .attr("class", "assembly-label")
+            .attr("x", margin.left)
+            .attr("y", x_axis_y + 34)
+            .attr("text-anchor", "start")
+            .style("font", "bold 13px sans-serif")
+            .style("fill", "#333")
+            .text(assembly_label(REF, "Reference") + "  (target)");
+    }
+
     function draw_x_and_y_scale() {
         // draw the x axis 
         var xAxis = (g, x) => g
@@ -424,8 +461,11 @@ function miropeats_d3(data) {
             .attr('opacity', 0.45)
             .style("stroke-dasharray", ("1, 1"));
 
-        // draw the scales 
+        // draw the scales
         draw_x_and_y_scale();
+
+        // label which assembly is on top vs bottom
+        draw_assembly_labels();
 
         // draw bed9
         for (var key in cur_bed9_data) {
